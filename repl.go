@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
 	"strings"
 
@@ -21,8 +22,10 @@ type cliCommand struct {
 }
 
 var supportedCommands map[string]cliCommand
+var pokemonCaptured map[string]internal.PokemonInfo
 
 func registerCommands() {
+	pokemonCaptured = make(map[string]internal.PokemonInfo)
 	supportedCommands = map[string]cliCommand{
 		"exit": {
 			name:        "exit",
@@ -48,6 +51,11 @@ func registerCommands() {
 			name:        "explore",
 			description: "Displays the names of the pokemons found in the given location",
 			callback:    commandExplore,
+		},
+		"catch": {
+			name:        "catch",
+			description: "Catch a pokemon to adds them to your Pokedex",
+			callback:    commandCatch,
 		},
 	}
 }
@@ -125,6 +133,32 @@ func commandExplore(cfg *config, params []string) error {
 	for _, v := range locationAreaInfo.PokemonEncounters {
 		fmt.Printf("- %v\n", v.Pokemon.Name)
 	}
+
+	return nil
+}
+
+func commandCatch(cfg *config, params []string) error {
+	if len(params) == 0 {
+		return fmt.Errorf("error <pokemon> is needed")
+	}
+	fullUrl := fmt.Sprintf("https://pokeapi.co/api/v2/pokemon/%v/", params[0])
+	pokemonInfo, err := internal.GetPokemonInfo(fullUrl, cfg.cache)
+	if err != nil {
+		return fmt.Errorf("error getting the pokemon info: %w", err)
+	}
+
+	fmt.Printf("Throwing a Pokeball at %v...\n", pokemonInfo.Name)
+	chance := rand.Intn(10)
+	if chance == 0 {
+		fmt.Printf("%v escaped!\n", pokemonInfo.Name)
+		return nil
+	}
+	if pokemonInfo.BaseExperience%chance == 0 {
+		fmt.Printf("%v was caught!\n", pokemonInfo.Name)
+		pokemonCaptured[pokemonInfo.Name] = pokemonInfo
+		return nil
+	}
+	fmt.Printf("%v escaped!\n", pokemonInfo.Name)
 
 	return nil
 }
