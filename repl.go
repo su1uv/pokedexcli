@@ -22,10 +22,10 @@ type cliCommand struct {
 }
 
 var supportedCommands map[string]cliCommand
-var pokemonCaptured map[string]internal.PokemonInfo
+var pokedex map[string]internal.PokemonInfo
 
 func registerCommands() {
-	pokemonCaptured = make(map[string]internal.PokemonInfo)
+	pokedex = make(map[string]internal.PokemonInfo)
 	supportedCommands = map[string]cliCommand{
 		"exit": {
 			name:        "exit",
@@ -56,6 +56,11 @@ func registerCommands() {
 			name:        "catch",
 			description: "Catch a pokemon to adds them to your Pokedex",
 			callback:    commandCatch,
+		},
+		"inspect": {
+			name:        "inspect",
+			description: "It takes a name of a Pokemon and prints the name, height, weight, stats and type(s) of the Pokemon",
+			callback:    commandInspect,
 		},
 	}
 }
@@ -155,10 +160,33 @@ func commandCatch(cfg *config, params []string) error {
 	}
 	if pokemonInfo.BaseExperience%chance == 0 {
 		fmt.Printf("%v was caught!\n", pokemonInfo.Name)
-		pokemonCaptured[pokemonInfo.Name] = pokemonInfo
+		pokedex[pokemonInfo.Name] = pokemonInfo
 		return nil
 	}
 	fmt.Printf("%v escaped!\n", pokemonInfo.Name)
+
+	return nil
+}
+
+func commandInspect(cfg *config, params []string) error {
+	if len(params) == 0 {
+		return fmt.Errorf("error <pokemon> is needed")
+	}
+	pokemon, ok := pokedex[params[0]]
+	if !ok {
+		return fmt.Errorf("you have not caught that pokemon")
+	}
+	fmt.Printf("Name: %s\n", pokemon.Name)
+	fmt.Printf("Height: %v\n", pokemon.Height)
+	fmt.Printf("Weight: %v\n", pokemon.Weight)
+	fmt.Printf("Stats:\n")
+	for _, stat := range pokemon.Stats {
+		fmt.Printf("\t- %v: %v\n", stat.Stat.Name, stat.BaseStat)
+	}
+	fmt.Printf("Types:\n")
+	for _, pokemonType := range pokemon.Types {
+		fmt.Printf("\t- %v\n", pokemonType.Type.Name)
+	}
 
 	return nil
 }
