@@ -33,7 +33,7 @@ func main() {
 
 		command, ok := supportedCommands[userCommand]
 		if ok {
-			if err := command.callback(&config); err != nil {
+			if err := command.callback(&config, cleanedUserInput[1:]); err != nil {
 				fmt.Printf("something went wrong: %s\n", err.Error())
 			}
 		} else {

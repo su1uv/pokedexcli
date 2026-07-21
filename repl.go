@@ -17,7 +17,7 @@ type config struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(*config, []string) error
 }
 
 var supportedCommands map[string]cliCommand
@@ -44,16 +44,21 @@ func registerCommands() {
 			description: "Displays the names of the previous 20 location areas",
 			callback:    commandMapb,
 		},
+		"explore": {
+			name:        "explore",
+			description: "Displays the names of the pokemons found in the given location",
+			callback:    commandExplore,
+		},
 	}
 }
 
-func commandExit(cfg *config) error {
+func commandExit(cfg *config, params []string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(cfg *config) error {
+func commandHelp(cfg *config, params []string) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Printf("Usage: \n")
 	for _, cmd := range supportedCommands {
@@ -63,7 +68,7 @@ func commandHelp(cfg *config) error {
 	return nil
 }
 
-func commandMap(cfg *config) error {
+func commandMap(cfg *config, params []string) error {
 	url := "https://pokeapi.co/api/v2/location-area"
 	if cfg.next != "" {
 		url = cfg.next
@@ -86,7 +91,7 @@ func commandMap(cfg *config) error {
 	return nil
 }
 
-func commandMapb(cfg *config) error {
+func commandMapb(cfg *config, params []string) error {
 	if cfg.previous == "" {
 		return fmt.Errorf("you are on the first page")
 	}
@@ -102,6 +107,23 @@ func commandMapb(cfg *config) error {
 
 	for _, location := range locations.Results {
 		fmt.Println((location.Name))
+	}
+
+	return nil
+}
+
+func commandExplore(cfg *config, params []string) error {
+	if len(params) == 0 {
+		return fmt.Errorf("error <area_name> is needed")
+	}
+	fullUrl := fmt.Sprintf("https://pokeapi.co/api/v2/location-area/%v", params[0])
+	locationAreaInfo, err := internal.GetLocationAreaInfo(fullUrl, cfg.cache)
+	if err != nil {
+		return fmt.Errorf("error getting the location-area info: %w", err)
+	}
+
+	for _, v := range locationAreaInfo.PokemonEncounters {
+		fmt.Printf("- %v\n", v.Pokemon.Name)
 	}
 
 	return nil
